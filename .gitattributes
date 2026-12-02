@@ -1,0 +1,7 @@
+# 统一换行符为 LF，避免 build.sh 在 Windows 上存成 CRLF 后，到 Linux/Mac 上执行时报 bad interpreter
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.apk binary
+*.jar binary

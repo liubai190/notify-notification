@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NoticeNotice</string>
+    <string name="no_title">Untitled</string>
+    <string name="no_msg">No details</string>
+    <string name="toast_exit">Double click to exit</string>
+    <string name="toast_added">Added to line %d</string>
+</resources>
