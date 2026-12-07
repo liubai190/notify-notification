@@ -1,5 +1,6 @@
 # 构建产物
 /build/
+/out/
 
 # 签好名的包
 /signed/

@@ -47,7 +47,8 @@ echo "--- 3. 编译 Java ---"
     build/gen/mark/notification/R.java \
     src/mark/notification/Notify.java \
     src/mark/notification/Main.java \
-    src/mark/notification/ProcessText.java
+    src/mark/notification/ProcessText.java \
+    src/mark/notification/SmsReader.java
 
 echo "--- 4. 转 dex ---"
 "$JDK/java.exe" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \

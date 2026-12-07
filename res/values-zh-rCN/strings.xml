@@ -5,4 +5,7 @@
     <string name="no_msg">无详情</string>
     <string name="toast_exit">再点击一次返回退出</string>
     <string name="toast_added">已加到第 %d 行</string>
+    <string name="toast_sms_none">未读短信里没有取件码</string>
+    <string name="toast_sms_denied">没有短信权限，去系统设置里打开</string>
+    <string name="toast_sms_added">已添加 %d 个取件码</string>
 </resources>

@@ -5,4 +5,7 @@
     <string name="no_msg">No details</string>
     <string name="toast_exit">Double click to exit</string>
     <string name="toast_added">Added to line %d</string>
+    <string name="toast_sms_none">No pickup code in unread SMS</string>
+    <string name="toast_sms_denied">SMS permission denied</string>
+    <string name="toast_sms_added">%d pickup code(s) added</string>
 </resources>

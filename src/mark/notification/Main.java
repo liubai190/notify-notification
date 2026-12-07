@@ -1,9 +1,12 @@
 package mark.notification;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.view.View;
@@ -13,12 +16,14 @@ import android.widget.ImageView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class Main extends Activity implements View.OnClickListener {
 
     public static final int MAX_LINES = 7;
     public static final int MIN_LINES = 2;
     public static final String PREFS = "settings";
+    private static final int REQ_SMS = 1001;
 
     private final EditText[] mEdits = new EditText[MAX_LINES];
     private ImageView mBtnExpand;
@@ -46,6 +51,7 @@ public class Main extends Activity implements View.OnClickListener {
 
         findViewById(R.id.btn_submit).setOnClickListener(this);
         findViewById(R.id.btn_clear).setOnClickListener(this);
+        findViewById(R.id.btn_sms).setOnClickListener(this);
         mBtnExpand.setOnClickListener(this);
         mBtnCollapse.setOnClickListener(this);
 
@@ -102,6 +108,100 @@ public class Main extends Activity implements View.OnClickListener {
             }
         } else if (id == R.id.btn_collapse) {
             collapseBlank();
+        } else if (id == R.id.btn_sms) {
+            readSmsCodes();
+        }
+    }
+
+    /** 点 💬：先确认有短信权限，再去读未读短信。 */
+    private void readSmsCodes() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.READ_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQ_SMS);
+            return;
+        }
+        doReadSms();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_SMS) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            doReadSms();
+        } else {
+            Toast.makeText(this, R.string.toast_sms_denied, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void doReadSms() {
+        List<String> codes = SmsReader.unreadCodes(this);
+        if (codes.isEmpty()) {
+            Toast.makeText(this, R.string.toast_sms_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // 已经在框里的码跳过，重复点不会加两遍
+        List<String> fresh = new ArrayList<String>();
+        for (String code : codes) {
+            if (fresh.size() >= MAX_LINES) break;
+            boolean dup = false;
+            for (int i = 0; i < MAX_LINES; i++) {
+                if (mEdits[i].getText().toString().contains(code)) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (!dup) fresh.add(code);
+        }
+
+        if (fresh.isEmpty()) {
+            Toast.makeText(this, R.string.toast_sms_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        for (String code : fresh) {
+            appendLine(code);
+        }
+        expandToContent();
+        saveAll();
+
+        Notify.post(this,
+                mEdits[0].getText().toString().trim(),
+                Notify.joinBody(currentValues()));
+        Toast.makeText(this, getString(R.string.toast_sms_added, fresh.size()),
+                Toast.LENGTH_SHORT).show();
+        finish();
+    }
+
+    /** 落行规则与选字入口一致：没内容进第 1 行，有内容接在最后一个有内容行的下一行，满 7 行则追加到第 1 行末尾。 */
+    private void appendLine(String text) {
+        int last = -1;
+        for (int i = 0; i < MAX_LINES; i++) {
+            if (mEdits[i].getText().toString().trim().length() > 0) last = i;
+        }
+        if (last < 0) {
+            mEdits[0].setText(text);
+        } else if (last < MAX_LINES - 1) {
+            mEdits[last + 1].setText(text);
+        } else {
+            mEdits[0].setText(mEdits[0].getText().toString() + "  " + text);
+        }
+    }
+
+    /** 填完之后把界面展开到最后一个有内容的行，免得内容落在看不见的地方。 */
+    private void expandToContent() {
+        int need = MIN_LINES;
+        for (int i = MAX_LINES - 1; i >= MIN_LINES; i--) {
+            if (mEdits[i].getText().toString().trim().length() > 0) {
+                need = i + 1;
+                break;
+            }
+        }
+        if (need > mVisible) {
+            mVisible = need;
+            applyVisibility();
         }
     }
 

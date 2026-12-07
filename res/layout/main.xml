@@ -10,18 +10,20 @@
     android:focusable="true"
     android:focusableInTouchMode="true">
 
+    <!-- 顶部：收起 / 展开。右端缩进 12dp，与下方 💬、✓ 排在同一条竖线上 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="right|center_vertical"
+        android:layout_marginRight="12.0dp"
         android:minHeight="26.0dp">
 
         <ImageView
             android:id="@+id/btn_collapse"
             android:layout_width="26.0dp"
             android:layout_height="26.0dp"
-            android:padding="2.0dp"
+            android:padding="1.0dp"
             android:src="@drawable/ic_collapse"
             android:background="@drawable/btn_bg"
             android:clickable="true"
@@ -31,30 +33,64 @@
             android:id="@+id/btn_expand"
             android:layout_width="26.0dp"
             android:layout_height="26.0dp"
-            android:padding="2.0dp"
+            android:padding="1.0dp"
             android:layout_marginLeft="6.0dp"
             android:src="@drawable/ic_expand"
             android:background="@drawable/btn_bg"
             android:clickable="true" />
     </LinearLayout>
 
-    <EditText
-        android:id="@+id/et1"
-        style="@style/EtTheme"
+    <!-- 第 1 行：输入框 + 短信入口。图标左留 8dp，横线右端与其他行对齐 -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginLeft="12.0dp"
+        android:layout_marginTop="6.0dp"
+        android:layout_marginRight="12.0dp"
+        android:layout_marginBottom="5.0dp">
 
+        <EditText
+            android:id="@+id/et1"
+            style="@style/EtTheme"
+            android:layout_width="0.0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="0.0dp"
+            android:layout_marginTop="0.0dp"
+            android:layout_marginRight="0.0dp"
+            android:layout_marginBottom="0.0dp" />
+
+        <ImageView
+            android:id="@+id/btn_sms"
+            android:layout_width="26.0dp"
+            android:layout_height="26.0dp"
+            android:layout_gravity="bottom"
+            android:layout_marginLeft="8.0dp"
+            android:paddingLeft="1.0dp"
+            android:paddingRight="1.0dp"
+            android:paddingTop="2.0dp"
+            android:paddingBottom="0.0dp"
+            android:src="@drawable/ic_sms"
+            android:background="@drawable/btn_bg"
+            android:clickable="true" />
+    </LinearLayout>
+
+    <!-- 第 2-7 行：右侧让出 46dp（12 缩进 + 26 图标 + 8 间距），横线右端与第 1 行齐平 -->
     <EditText
         android:id="@+id/et2"
         style="@style/EtTheme"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginRight="46.0dp" />
 
     <EditText
         android:id="@+id/et3"
         style="@style/EtTheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginRight="46.0dp"
         android:visibility="gone" />
 
     <EditText
@@ -62,6 +98,7 @@
         style="@style/EtTheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginRight="46.0dp"
         android:visibility="gone" />
 
     <EditText
@@ -69,6 +106,7 @@
         style="@style/EtTheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginRight="46.0dp"
         android:visibility="gone" />
 
     <EditText
@@ -76,6 +114,7 @@
         style="@style/EtTheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginRight="46.0dp"
         android:visibility="gone" />
 
     <EditText
@@ -83,8 +122,10 @@
         style="@style/EtTheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginRight="46.0dp"
         android:visibility="gone" />
 
+    <!-- 底部：✗ 与 ✓ 关于横线两端镜像对称（各缩进 12dp + 图标列宽） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -92,13 +133,14 @@
         android:gravity="center_vertical"
         android:layout_marginTop="4.0dp"
         android:layout_marginLeft="12.0dp"
-        android:layout_marginRight="12.0dp">
+        android:layout_marginRight="46.0dp">
 
         <ImageView
             android:id="@+id/btn_clear"
-            android:layout_width="34.0dp"
-            android:layout_height="34.0dp"
-            android:padding="3.0dp"
+            android:layout_width="26.0dp"
+            android:layout_height="26.0dp"
+            android:layout_marginLeft="-2.0dp"
+            android:padding="1.0dp"
             android:src="@drawable/ic_close"
             android:background="@drawable/btn_bg"
             android:clickable="true" />
@@ -110,9 +152,9 @@
 
         <ImageView
             android:id="@+id/btn_submit"
-            android:layout_width="34.0dp"
-            android:layout_height="34.0dp"
-            android:padding="3.0dp"
+            android:layout_width="26.0dp"
+            android:layout_height="26.0dp"
+            android:padding="1.0dp"
             android:src="@drawable/ic_check"
             android:background="@drawable/btn_bg"
             android:clickable="true" />
