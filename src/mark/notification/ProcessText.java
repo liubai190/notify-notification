@@ -10,6 +10,9 @@ import android.widget.Toast;
 /**
  * 选中文字后的系统菜单入口（ACTION_PROCESS_TEXT）。
  * 不进界面，直接把文字塞进下一个空行并刷新通知，然后退回原来的应用。
+ *
+ * 落行规则不在这里，在 Lines.append。原来这段自己实现了一遍三分支，
+ * 改规则要同时改两处，现在只剩一份。
  */
 public class ProcessText extends Activity {
 
@@ -31,40 +34,12 @@ public class ProcessText extends Activity {
             return;
         }
 
-        SharedPreferences prefs = getSharedPreferences(Main.PREFS, Context.MODE_PRIVATE);
-        String[] lines = new String[Main.MAX_LINES];
-        for (int i = 0; i < Main.MAX_LINES; i++) {
-            lines[i] = prefs.getString("line" + (i + 1), "");
-        }
+        SharedPreferences prefs = getSharedPreferences(Lines.PREFS, Context.MODE_PRIVATE);
+        Lines lines = Lines.load(prefs);
+        int placedLine = lines.append(text);
+        lines.save(prefs);
 
-        int last = -1;
-        for (int i = 0; i < Main.MAX_LINES; i++) {
-            if (lines[i] != null && lines[i].trim().length() > 0) last = i;
-        }
-
-        int placedLine;
-        if (last < 0) {
-            // 一行都没有，放第一行
-            lines[0] = text;
-            placedLine = 1;
-        } else if (last < Main.MAX_LINES - 1) {
-            // 接着最后一个有内容行的下一行
-            lines[last + 1] = text;
-            placedLine = last + 2;
-        } else {
-            // 全满了，追加到第一行末尾，两个空格隔开
-            lines[0] = (lines[0] == null ? "" : lines[0]) + "  " + text;
-            placedLine = 1;
-        }
-
-        SharedPreferences.Editor e = prefs.edit();
-        for (int i = 0; i < Main.MAX_LINES; i++) {
-            e.putString("line" + (i + 1), lines[i] == null ? "" : lines[i]);
-        }
-        e.commit();
-
-        String title = lines[0] == null ? "" : lines[0].trim();
-        Notify.post(this, title, Notify.joinBody(lines));
+        Notify.post(this, lines.title(), Notify.joinBody(lines.values()));
 
         Toast.makeText(this, getString(R.string.toast_added, placedLine), Toast.LENGTH_SHORT).show();
 

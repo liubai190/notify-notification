@@ -46,6 +46,17 @@ apksigner sign --ks your.keystore --out notice.apk build/unsigned.apk
 # 或者用 uber-apk-signer：java -jar uber-apk-signer.jar -a build/unsigned.apk
 ```
 
+## 测试
+
+取件码的文本规则（正则、8 位码插 `~`、判重归一化）都在 `CodePattern.java` 里，不 import `android.*`，所以能脱离设备直接跑：
+
+```bash
+bash test/run.sh
+# 通过 24 / 失败 0
+```
+
+`test/CodePatternTest.java` 直接 `import mark.notification.CodePattern`——测的是打进包里的那份代码，不是复制出来的副本。要件跟构建一样（JDK 17），可用 `JDK_BIN` 覆盖。
+
 ## 图标
 
 `res/drawable/ic_close.xml` 里的叉不是手画的，是从字体里取的 `U+2717`（✗ BALLOT X）的真实轮廓。

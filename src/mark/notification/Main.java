@@ -18,18 +18,21 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 主界面：七行输入、展开收起、提交、清空、读短信取件码。
+ *
+ * 行的读写全交给 Lines，通知投递全交给 Notify，短信解析全交给 SmsReader。
+ * 这个类只负责把控件和这三块连起来。
+ */
 public class Main extends Activity implements View.OnClickListener {
 
-    public static final int MAX_LINES = 7;
-    public static final int MIN_LINES = 2;
-    public static final String PREFS = "settings";
     private static final int REQ_SMS = 1001;
 
-    private final EditText[] mEdits = new EditText[MAX_LINES];
+    private final EditText[] mEdits = new EditText[Lines.MAX];
     private ImageView mBtnExpand;
     private ImageView mBtnCollapse;
     private SharedPreferences mPrefs;
-    private int mVisible = MIN_LINES;
+    private int mVisible = Lines.INITIAL;
     private long mExitTime = 0L;
 
     @Override
@@ -55,19 +58,12 @@ public class Main extends Activity implements View.OnClickListener {
         mBtnExpand.setOnClickListener(this);
         mBtnCollapse.setOnClickListener(this);
 
-        mPrefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        for (int i = 0; i < MAX_LINES; i++) {
-            mEdits[i].setText(mPrefs.getString(key(i), ""));
-        }
+        mPrefs = getSharedPreferences(Lines.PREFS, Context.MODE_PRIVATE);
+        Lines lines = Lines.load(mPrefs);
+        writeBack(lines);
 
-        // 打开时如果后面几行有内容，自动展开到最后一个有内容的行
-        mVisible = MIN_LINES;
-        for (int i = MAX_LINES - 1; i >= MIN_LINES; i--) {
-            if (mEdits[i].getText().toString().trim().length() > 0) {
-                mVisible = i + 1;
-                break;
-            }
-        }
+        // 打开时后面几行有内容就展开到那儿，不让人以为内容丢了
+        mVisible = lines.visibleCount();
         applyVisibility();
     }
 
@@ -81,16 +77,12 @@ public class Main extends Activity implements View.OnClickListener {
         }
     }
 
-    private static String key(int index) {
-        return "line" + (index + 1);
-    }
-
     private void applyVisibility() {
-        for (int i = 0; i < MAX_LINES; i++) {
+        for (int i = 0; i < Lines.MAX; i++) {
             mEdits[i].setVisibility(i < mVisible ? View.VISIBLE : View.GONE);
         }
-        mBtnCollapse.setVisibility(mVisible > MIN_LINES ? View.VISIBLE : View.INVISIBLE);
-        mBtnExpand.setVisibility(mVisible < MAX_LINES ? View.VISIBLE : View.INVISIBLE);
+        mBtnCollapse.setVisibility(mVisible > Lines.INITIAL ? View.VISIBLE : View.INVISIBLE);
+        mBtnExpand.setVisibility(mVisible < Lines.MAX ? View.VISIBLE : View.INVISIBLE);
     }
 
     @Override
@@ -101,7 +93,7 @@ public class Main extends Activity implements View.OnClickListener {
         } else if (id == R.id.btn_clear) {
             clearAll();
         } else if (id == R.id.btn_expand) {
-            if (mVisible < MAX_LINES) {
+            if (mVisible < Lines.MAX) {
                 mVisible++;
                 applyVisibility();
                 mEdits[mVisible - 1].requestFocus();
@@ -142,13 +134,16 @@ public class Main extends Activity implements View.OnClickListener {
             return;
         }
 
-        // 已经在框里的码跳过，重复点不会加两遍
+        // 已经在框里的码跳过，重复点不会加两遍。
+        // 比较前把 ~ 和各种横线抹掉，免得 12345678 和 1234~5678 被当成两个码。
+        Lines lines = Lines.of(currentValues());
         List<String> fresh = new ArrayList<String>();
         for (String code : codes) {
-            if (fresh.size() >= MAX_LINES) break;
+            if (fresh.size() >= Lines.MAX) break;
+            String target = CodePattern.normalize(code);
             boolean dup = false;
-            for (int i = 0; i < MAX_LINES; i++) {
-                if (mEdits[i].getText().toString().contains(code)) {
+            for (int i = 0; i < Lines.MAX; i++) {
+                if (CodePattern.normalize(lines.get(i)).contains(target)) {
                     dup = true;
                     break;
                 }
@@ -162,43 +157,21 @@ public class Main extends Activity implements View.OnClickListener {
         }
 
         for (String code : fresh) {
-            appendLine(code);
+            lines.append(code);
         }
-        expandToContent();
-        saveAll();
+        writeBack(lines);
+        expandToContent(lines);
+        lines.save(mPrefs);
 
-        Notify.post(this,
-                mEdits[0].getText().toString().trim(),
-                Notify.joinBody(currentValues()));
+        Notify.post(this, lines.title(), Notify.joinBody(lines.values()));
         Toast.makeText(this, getString(R.string.toast_sms_added, fresh.size()),
                 Toast.LENGTH_SHORT).show();
         finish();
     }
 
-    /** 落行规则与选字入口一致：没内容进第 1 行，有内容接在最后一个有内容行的下一行，满 7 行则追加到第 1 行末尾。 */
-    private void appendLine(String text) {
-        int last = -1;
-        for (int i = 0; i < MAX_LINES; i++) {
-            if (mEdits[i].getText().toString().trim().length() > 0) last = i;
-        }
-        if (last < 0) {
-            mEdits[0].setText(text);
-        } else if (last < MAX_LINES - 1) {
-            mEdits[last + 1].setText(text);
-        } else {
-            mEdits[0].setText(mEdits[0].getText().toString() + "  " + text);
-        }
-    }
-
     /** 填完之后把界面展开到最后一个有内容的行，免得内容落在看不见的地方。 */
-    private void expandToContent() {
-        int need = MIN_LINES;
-        for (int i = MAX_LINES - 1; i >= MIN_LINES; i--) {
-            if (mEdits[i].getText().toString().trim().length() > 0) {
-                need = i + 1;
-                break;
-            }
-        }
+    private void expandToContent(Lines lines) {
+        int need = lines.visibleCount();
         if (need > mVisible) {
             mVisible = need;
             applyVisibility();
@@ -207,24 +180,18 @@ public class Main extends Activity implements View.OnClickListener {
 
     /** 收起所有空白行：非空内容向前压紧，只留有内容的行。 */
     private void collapseBlank() {
-        ArrayList<String> vals = new ArrayList<String>();
-        for (int i = 0; i < MAX_LINES; i++) {
-            String s = mEdits[i].getText().toString();
-            if (s.trim().length() > 0) vals.add(s);
-        }
-        for (int i = 0; i < MAX_LINES; i++) {
-            mEdits[i].setText(i < vals.size() ? vals.get(i) : "");
-        }
-        mVisible = Math.max(1, Math.min(MAX_LINES, vals.size()));
+        Lines lines = Lines.of(currentValues());
+        lines.compact();
+        writeBack(lines);
+        mVisible = Math.max(1, Math.min(Lines.MAX, lines.contentCount()));
         applyVisibility();
-        saveAll();
+        lines.save(mPrefs);
     }
 
     private void submit() {
-        String title = mEdits[0].getText().toString().trim();
-        String body = Notify.joinBody(currentValues());
-        saveAll();
-        Notify.post(this, title, body);
+        Lines lines = Lines.of(currentValues());
+        lines.save(mPrefs);
+        Notify.post(this, lines.title(), Notify.joinBody(lines.values()));
         finish();
     }
 
@@ -232,32 +199,31 @@ public class Main extends Activity implements View.OnClickListener {
         NotificationManager nm =
                 (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.cancelAll();
-        for (int i = 0; i < MAX_LINES; i++) {
+        Lines.blank().save(mPrefs);
+        for (int i = 0; i < Lines.MAX; i++) {
             mEdits[i].setText("");
         }
-        SharedPreferences.Editor e = mPrefs.edit();
-        for (int i = 0; i < MAX_LINES; i++) {
-            e.putString(key(i), "");
-        }
-        e.commit();
         finish();
     }
 
+    /** 从七行控件里读一份值：编辑中的真实状态在控件里。 */
     private String[] currentValues() {
-        String[] v = new String[MAX_LINES];
-        for (int i = 0; i < MAX_LINES; i++) {
+        String[] v = new String[Lines.MAX];
+        for (int i = 0; i < Lines.MAX; i++) {
             v[i] = mEdits[i].getText().toString();
         }
         return v;
     }
 
-    private void saveAll() {
-        SharedPreferences.Editor e = mPrefs.edit();
-        String[] v = currentValues();
-        for (int i = 0; i < MAX_LINES; i++) {
-            e.putString(key(i), v[i]);
+    /** 把一份值刷回七行控件。 */
+    private void writeBack(Lines lines) {
+        for (int i = 0; i < Lines.MAX; i++) {
+            mEdits[i].setText(lines.get(i));
         }
-        e.commit();
+    }
+
+    private void saveAll() {
+        Lines.of(currentValues()).save(mPrefs);
     }
 
     @Override

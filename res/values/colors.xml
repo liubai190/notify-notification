@@ -5,6 +5,5 @@
     <color name="btnFontColor">#888888</color>
     <color name="pressColor">#e0e0e0</color>
     <color name="driverColor">#a0a0a0</color>
-    <color name="posColor">#00a2ff</color>
     <color name="themeColor">#00BEA8</color>
 </resources>

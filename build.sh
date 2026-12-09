@@ -41,14 +41,12 @@ echo "--- 2. 链接资源 + 生成 R.java ---"
     --auto-add-overlay
 
 echo "--- 3. 编译 Java ---"
+# 源码用 find 收，不再手写文件清单：加一个类不用改这个脚本
 "$JDK/javac.exe" -source 8 -target 8 -encoding UTF-8 -nowarn \
     -classpath "$JAR" \
     -d build/classes \
     build/gen/mark/notification/R.java \
-    src/mark/notification/Notify.java \
-    src/mark/notification/Main.java \
-    src/mark/notification/ProcessText.java \
-    src/mark/notification/SmsReader.java
+    $(find src -name '*.java')
 
 echo "--- 4. 转 dex ---"
 "$JDK/java.exe" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
